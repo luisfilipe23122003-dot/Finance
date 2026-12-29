@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#070d1a" />
+  <title>Finance Inter</title>
+  <link rel="stylesheet" href="./styles.css?v=7.0" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Finance Inter" />
+</head>
+<body>
+  <!-- Tela de Login -->
+  <main id="auth-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="brand-row">
+        <div class="brand-mark">FI</div>
+        <div>
+          <h1 class="brand-title">Finance Inter</h1>
+          <p class="muted">Controle mensal &bull; Supabase RLS</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="stack-md">
+        <label class="field">
+          <span>E-mail</span>
+          <input id="login-email" type="email" autocomplete="email" required placeholder="seu@email.com" />
+        </label>
+        <label class="field">
+          <span>Senha</span>
+          <input id="login-password" type="password" autocomplete="current-password" required placeholder="••••••••" />
+        </label>
+        <div id="auth-error" class="error-banner hidden"></div>
+        <button id="login-btn" type="submit" class="btn-primary">Entrar</button>
+      </form>
+
+      <p class="auth-foot muted">
+        Conta única protegida por autenticação e Row Level Security.
+      </p>
+    </div>
+  </main>
+
+  <!-- App Principal -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mark sm">FI</div>
+        <div>
+          <div class="topbar-title">Finance Inter</div>
+          <div id="topbar-subtitle" class="topbar-sub">Carregando...</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="fab-add" class="icon-btn accent" type="button" title="Novo registro" aria-label="Novo registro">+</button>
+        <button id="btn-theme" class="icon-btn" type="button" title="Alternar tema" aria-label="Alternar tema">◐</button>
+        <button id="btn-refresh" class="icon-btn" type="button" title="Atualizar dados" aria-label="Atualizar dados">↻</button>
+        <button id="btn-logout" class="icon-btn" type="button" title="Sair" aria-label="Sair">⎋</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ABA 1: RESUMO MENSAL -->
+      <section id="tab-resumo" class="tab-panel active">
+        <div class="sticky-filterbar" id="resumo-filterbar">
+          <div class="filterbar-grid">
+            <select id="month-select" class="select-pill compact" aria-label="Selecionar mês"></select>
+
+            <select id="range-select" class="select-pill compact" aria-label="Período do gráfico">
+              <option value="1">Mês</option>
+              <option value="3">3M</option>
+              <option value="6">6M</option>
+              <option value="12">12M</option>
+              <option value="0" selected>Tudo</option>
+            </select>
+
+            <div class="ms-wrap" id="ms-cats">
+              <button type="button" class="ms-trigger" id="ms-cats-btn" aria-expanded="false">
+                <span id="ms-cats-label">Categorias</span>
+                <span class="ms-caret">▾</span>
+              </button>
+              <div class="ms-panel hidden" id="ms-cats-panel">
+                <div class="ms-panel-head">
+                  <span>Categorias</span>
+                  <button type="button" class="link-btn" id="ms-cats-clear">Todas</button>
+                </div>
+                <div id="filter-cat-options" class="ms-options"></div>
+              </div>
+            </div>
+
+            <div class="ms-wrap" id="ms-pms">
+              <button type="button" class="ms-trigger" id="ms-pms-btn" aria-expanded="false">
+                <span id="ms-pms-label">Meios</span>
+                <span class="ms-caret">▾</span>
+              </button>
+              <div class="ms-panel align-right hidden" id="ms-pms-panel">
+                <div class="ms-panel-head">
+                  <span>Pagamento</span>
+                  <button type="button" class="link-btn" id="ms-pms-clear">Todos</button>
+                </div>
+                <div id="filter-pm-options" class="ms-options"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="active-filter-bar" class="active-filter-bar hidden">
+            <span id="active-filter-summary" class="small muted"></span>
+            <button id="btn-clear-filters" class="link-btn" type="button">Limpar tudo</button>
+          </div>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-head">
+            <div>
+              <div id="hero-label" class="hero-label">Saldo Livre do Mês</div>
+              <div id="hero-value" class="hero-value">R$ 0,00</div>
+              <div id="hero-sub" class="hero-sub muted">Entradas − Consumo − Investimentos</div>
+            </div>
+            <div class="hero-right">
+              <div id="hero-badge" class="pill-badge">Sem filtro</div>
+              <div class="seg-group compact" id="saldo-mode-group">
+                <button data-mode="livre" class="seg-btn active" type="button">Livre</button>
+                <button data-mode="operacional" class="seg-btn" type="button">Operac.</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-tile kpi-in">
+              <span class="kpi-label"><span id="kpi-in-label">Entradas</span></span>
+              <strong id="kpi-in" class="kpi-val">R$ 0,00</strong>
+              <small id="kpi-in-sub" class="kpi-sub hidden"></small>
+            </div>
+            <div class="kpi-tile kpi-exp">
+              <span class="kpi-label"><span id="kpi-exp-label">Consumo</span></span>
+              <strong id="kpi-exp" class="kpi-val">R$ 0,00</strong>
+              <small id="kpi-exp-sub" class="kpi-sub hidden"></small>
+            </div>
+            <div class="kpi-tile kpi-inv">
+              <span class="kpi-label"><span id="kpi-inv-label">Investido</span><em id="kpi-inv-tag" class="tag-neutral hidden"></em></span>
+              <strong id="kpi-inv" class="kpi-val">R$ 0,00</strong>
+              <small id="kpi-inv-sub" class="kpi-sub hidden"></small>
+            </div>
+            <div class="kpi-tile kpi-fat">
+              <span class="kpi-label">Fatura <em class="tag-neutral">Neutro</em></span>
+              <strong id="kpi-fat" class="kpi-val">R$ 0,00</strong>
+              <small class="kpi-sub">Já nos gastos</small>
+            </div>
+          </div>
+        </div>
+
+        <div id="v6-setup-banner" class="alert-banner static hidden">
+          <span class="alert-icon">!</span>
+          <span class="alert-copy">
+            <strong>View v6 pendente no Supabase</strong>
+            <small>Rode migration_v6_fluxo_caixa.sql no SQL Editor para separar resgates, aportes e bens físicos no Resumo.</small>
+          </span>
+        </div>
+        <button id="review-banner" class="alert-banner hidden" type="button">
+          <span class="alert-icon">✦</span>
+          <span class="alert-copy">
+            <strong id="review-banner-title">0 lançamentos aguardam revisão</strong>
+            <small>Toque para categorizar e criar regra automática</small>
+          </span>
+          <span class="alert-arrow">›</span>
+        </button>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 id="chart-title">Evolução mês a mês</h2>
+              <p class="muted small">Toque em uma barra para selecionar o mês</p>
+            </div>
+            <div class="seg-group compact" id="chart-type-group">
+              <button data-chart="saldo" class="seg-btn active" type="button">Saldo</button>
+              <button data-chart="fluxo" class="seg-btn" type="button">Fluxo</button>
+            </div>
+          </div>
+          <div id="monthly-chart" class="chart-box"></div>
+          <div id="chart-legend" class="legend-row"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 id="cat-card-title">Consumo por categoria</h2>
+              <p id="cat-card-sub" class="muted small">Toque para filtrar</p>
+            </div>
+          </div>
+          <div id="cat-bars" class="bar-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Consumo por meio</h2>
+          </div>
+          <div id="pm-bars" class="bar-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Comparativo mês a mês</h2>
+            <span class="muted small">Toque na linha</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mês</th>
+                  <th class="num" id="tbl-in-col">Entradas</th>
+                  <th class="num" id="tbl-exp-col">Consumo</th>
+                  <th class="num" id="tbl-inv-col">Aportes</th>
+                  <th class="num" id="tbl-saldo-col">Livre</th>
+                </tr>
+              </thead>
+              <tbody id="monthly-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 2: EVOLUÇÃO PATRIMONIAL -->
+      <section id="tab-patrimonio" class="tab-panel">
+        <div id="pat-setup-banner" class="alert-banner static hidden">
+          <span class="alert-icon">!</span>
+          <span class="alert-copy">
+            <strong>Tabela patrimonio_assets ainda não criada</strong>
+            <small>Rode o SQL no Supabase para cadastrar moto, carro, casa, apê e dívidas. A análise de investimentos do extrato já está ativa abaixo.</small>
+          </span>
+        </div>
+
+        <div id="pat-v7-banner" class="alert-banner static hidden">
+          <span class="alert-icon">!</span>
+          <span class="alert-copy">
+            <strong>Migration v7 pendente no Supabase</strong>
+            <small>Rode <code>migration_v7_vinculo_investimentos.sql</code> no SQL Editor para filiar aportes/resgates diretamente aos seus investimentos.</small>
+          </span>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-head">
+            <div>
+              <div class="hero-label" id="pat-hero-label">Patrimônio Líquido Total</div>
+              <div id="pat-hero-value" class="hero-value">R$ 0,00</div>
+              <div id="pat-hero-sub" class="hero-sub muted">Investimentos + Bens (estimados) − Dívidas</div>
+            </div>
+            <div class="hero-right">
+              <select id="pat-month-select" class="select-pill compact" aria-label="Mês de referência do patrimônio"></select>
+              <div id="pat-hero-badge" class="pill-badge">Sem dívidas</div>
+              <div class="seg-group compact" id="pat-inv-source-group" title="Fonte dos investimentos no Patrimônio">
+                <button data-src="extrato" class="seg-btn active" type="button">Extrato</button>
+                <button data-src="carteira" class="seg-btn" type="button">Carteira</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-tile kpi-inv">
+              <span class="kpi-label"><span id="pat-kpi-inv-lbl">Investimentos</span></span>
+              <strong id="pat-kpi-inv" class="kpi-val">R$ 0,00</strong>
+            </div>
+            <div class="kpi-tile kpi-blue">
+              <span class="kpi-label">Bens (est. hoje)</span>
+              <strong id="pat-kpi-bens" class="kpi-val">R$ 0,00</strong>
+            </div>
+            <div class="kpi-tile kpi-exp">
+              <span class="kpi-label">Valoriz. / Deprec.</span>
+              <strong id="pat-kpi-dep" class="kpi-val">R$ 0,00</strong>
+            </div>
+            <div class="kpi-tile kpi-debt">
+              <span class="kpi-label">Dívidas</span>
+              <strong id="pat-kpi-div" class="kpi-val">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="comp-wrap">
+            <div id="pat-comp-bar" class="comp-bar"></div>
+            <div id="pat-comp-legend" class="legend-row"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 id="pat-chart-title">Evolução patrimonial</h2>
+              <p id="pat-chart-sub" class="muted small">Histórico reconstruído mês a mês</p>
+            </div>
+            <div class="seg-group compact" id="pat-horizon-group">
+              <button data-horizon="hist" class="seg-btn active" type="button">Hist.</button>
+              <button data-horizon="12" class="seg-btn" type="button">+1A</button>
+              <button data-horizon="36" class="seg-btn" type="button">+3A</button>
+              <button data-horizon="60" class="seg-btn" type="button">+5A</button>
+            </div>
+          </div>
+          <div id="pat-chart" class="chart-box"></div>
+          <div id="pat-chart-legend" class="legend-row"></div>
+
+          <div class="table-scroll" style="margin-top:10px">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Horizonte</th>
+                  <th class="num">Invest.</th>
+                  <th class="num">Bens</th>
+                  <th class="num">Dívidas</th>
+                  <th class="num">Total Líq.</th>
+                </tr>
+              </thead>
+              <tbody id="pat-proj-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Meus bens, carteira &amp; dívidas</h2>
+              <p class="muted small">Toque em um item para editar valor, modo de cálculo ou movimentações</p>
+            </div>
+            <button id="btn-add-asset" class="btn-primary sm" type="button">+ Adicionar</button>
+          </div>
+          <div id="inv-portfolio-bar" class="inv-portfolio-bar hidden"></div>
+          <div id="asset-filter-pills" class="filter-pills-row hidden">
+            <button type="button" class="chip active" data-af="all">Todos</button>
+            <button type="button" class="chip" data-af="inv">Investimentos</button>
+            <button type="button" class="chip" data-af="bens">Bens</button>
+            <button type="button" class="chip" data-af="div">Dívidas</button>
+          </div>
+          <div id="assets-list" class="stack-sm"></div>
+        </div>
+
+        <div class="card stack-sm">
+          <div class="card-head" style="margin-bottom:0">
+            <div>
+              <h2>Análise de investimentos</h2>
+              <p class="muted small">Aportes/resgates do extrato e vínculo com sua carteira</p>
+            </div>
+            <button id="btn-add-inv-quick" class="btn-mini ind" type="button">+ Investimento</button>
+          </div>
+
+          <div class="grid-3">
+            <div class="mini-kpi">
+              <span class="muted small">Aportado total</span>
+              <strong id="inv-kpi-total">R$ 0,00</strong>
+            </div>
+            <div class="mini-kpi">
+              <span class="muted small">Média / mês</span>
+              <strong id="inv-kpi-avg">R$ 0,00</strong>
+            </div>
+            <div class="mini-kpi">
+              <span class="muted small">Taxa de aporte</span>
+              <strong id="inv-kpi-rate">0,0%</strong>
+            </div>
+          </div>
+
+          <div id="inv-chart" class="chart-box"></div>
+          <div id="inv-chart-legend" class="legend-row"></div>
+
+          <div id="inv-unlinked-wrap" class="unlinked-box hidden"></div>
+
+          <div class="subhead">Destinos mais aportados</div>
+          <div id="inv-destinations" class="bar-list"></div>
+
+          <div class="subhead" style="margin-top:4px">Últimos lançamentos de investimento</div>
+          <div id="inv-recent-list" class="tx-list"></div>
+        </div>
+      </section>
+
+      <!-- ABA 3: REVISÃO -->
+      <section id="tab-revisao" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Fila de revisão</h2>
+              <p class="muted small">Classifique e crie regras ou cadastre bens direto aqui</p>
+            </div>
+            <span id="review-count-pill" class="pill-badge">0</span>
+          </div>
+          <div id="review-list" class="stack-md"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Regras automáticas</h2>
+              <p class="muted small">Ativas serão usadas nos próximos extratos</p>
+            </div>
+            <button id="btn-toggle-rules" class="link-btn" type="button">Mostrar</button>
+          </div>
+          <div id="rules-list" class="stack-sm hidden"></div>
+        </div>
+      </section>
+
+      <!-- ABA 4: EXTRATO -->
+      <section id="tab-extrato" class="tab-panel">
+        <div class="card stack-sm">
+          <div class="controls-row">
+            <select id="tx-month-filter" class="select-pill" aria-label="Mês do extrato"></select>
+            <select id="tx-kind-filter" class="select-pill" aria-label="Tipo">
+              <option value="">Todos os tipos</option>
+              <option value="EXPENSE">Consumo</option>
+              <option value="INCOME">Entradas</option>
+              <option value="INVESTMENT">Investimentos</option>
+              <option value="ASSET">Patrimônio (Bem)</option>
+              <option value="CARD_PAYMENT">Fatura cartão</option>
+              <option value="TRANSFER">Transf. interna</option>
+            </select>
+          </div>
+          <div class="controls-row">
+            <select id="tx-cat-filter" class="select-pill" aria-label="Categoria"></select>
+            <select id="tx-pm-filter" class="select-pill" aria-label="Meio">
+              <option value="">Todos os meios</option>
+              <option value="CREDITO">Crédito</option>
+              <option value="DEBITO">Débito</option>
+              <option value="PIX">Pix</option>
+              <option value="BOLETO">Boleto</option>
+            </select>
+          </div>
+          <input id="tx-search" type="search" class="text-input" placeholder="Buscar estabelecimento ou OBS..." />
+          <label class="checkbox-row small muted">
+            <input id="tx-show-dups" type="checkbox" />
+            Mostrar duplicatas barradas (auditoria)
+          </label>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 id="tx-list-title">Lançamentos</h2>
+            <span id="tx-list-sum" class="muted small"></span>
+          </div>
+          <div id="tx-list" class="tx-list"></div>
+          <button id="btn-tx-more" class="btn-secondary hidden" type="button">Carregar mais</button>
+        </div>
+      </section>
+
+      <!-- ABA 5: IMPORTAR -->
+      <section id="tab-importar" class="tab-panel">
+        <div class="card stack-md">
+          <div>
+            <h2>Importar extrato PDF</h2>
+            <p class="muted small">Envie o PDF do Banco Inter para o FastAPI local/VPS</p>
+          </div>
+          <label class="dropzone">
+            <input id="pdf-file-input" type="file" accept="application/pdf,.pdf" />
+            <strong id="pdf-file-label">Selecionar arquivo PDF</strong>
+            <span class="muted small">O backend aplica SHA-256, auditoria de saldo e regras</span>
+          </label>
+          <div class="controls-row">
+            <label class="checkbox-row small muted">
+              <input id="pdf-dry-run" type="checkbox" checked />
+              Simular antes (dry-run)
+            </label>
+            <button id="btn-upload-pdf" class="btn-primary sm" type="button">Processar PDF</button>
+          </div>
+          <pre id="upload-result" class="code-box hidden"></pre>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Histórico de lotes</h2>
+            <span id="batch-count" class="muted small"></span>
+          </div>
+          <div id="batches-list" class="stack-sm"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Navegação Inferior -->
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      <button class="nav-btn active" data-tab="resumo" type="button">
+        <span class="nav-ico">◔</span>
+        <span>Resumo</span>
+      </button>
+      <button class="nav-btn" data-tab="patrimonio" type="button">
+        <span class="nav-ico">◆</span>
+        <span>Patrim.</span>
+      </button>
+      <button class="nav-btn" data-tab="revisao" type="button">
+        <span class="nav-ico">✓</span>
+        <span>Revisão</span>
+        <span id="nav-review-badge" class="nav-badge hidden">0</span>
+      </button>
+      <button class="nav-btn" data-tab="extrato" type="button">
+        <span class="nav-ico">≡</span>
+        <span>Extrato</span>
+      </button>
+      <button class="nav-btn" data-tab="importar" type="button">
+        <span class="nav-ico">↑</span>
+        <span>Importar</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal Edição / Novo Lançamento -->
+  <div id="tx-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="modal-title">Editar lançamento</h2>
+        <button id="modal-close" class="icon-btn" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <form id="modal-form" class="stack-sm">
+        <input id="m-id" type="hidden" />
+        <label class="field">
+          <span>Data</span>
+          <input id="m-date" type="date" required />
+        </label>
+        <label class="field">
+          <span>Descrição / Estabelecimento</span>
+          <input id="m-merchant" type="text" required placeholder="Ex.: PADARIA CENTRAL" />
+        </label>
+        <div class="grid-2">
+          <label class="field">
+            <span>Valor (R$)</span>
+            <input id="m-amount" type="number" step="0.01" min="0.01" required placeholder="0.00" />
+          </label>
+          <label class="field">
+            <span>Meio</span>
+            <select id="m-pm">
+              <option value="DEBITO">Débito</option>
+              <option value="CREDITO">Crédito</option>
+              <option value="PIX">Pix</option>
+              <option value="BOLETO">Boleto</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid-2">
+          <label class="field">
+            <span>Tipo</span>
+            <select id="m-kind">
+              <option value="EXPENSE">Consumo</option>
+              <option value="INCOME">Entrada</option>
+              <option value="INVESTMENT">Investimento</option>
+              <option value="ASSET">Patrimônio (Bem)</option>
+              <option value="CARD_PAYMENT">Fatura cartão</option>
+              <option value="TRANSFER">Transf. interna</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Categoria</span>
+            <select id="m-cat"></select>
+          </label>
+        </div>
+        <label class="field hidden" id="m-dir-wrap">
+          <span id="m-dir-label">Sentido</span>
+          <select id="m-dir">
+            <option value="OUT">Saída (−)</option>
+            <option value="IN">Entrada (+)</option>
+          </select>
+        </label>
+        <div id="m-inv-asset-wrap" class="stack-sm hidden">
+          <div class="field">
+            <div class="inline-link-row">
+              <span>Investimento vinculado (Carteira)</span>
+              <button id="m-new-inv-btn" class="link-btn" type="button">+ Novo invest.</button>
+            </div>
+            <select id="m-inv-asset"></select>
+          </div>
+          <div id="m-inv-impact" class="preview-pill inv hidden"></div>
+        </div>
+        <div id="m-asset-shortcut" class="inline-callout hidden">
+          <span class="small muted">Vincular este lançamento como bem na aba <strong>Patrim.</strong> (valor pago vs quanto vale).</span>
+          <button id="m-open-asset-btn" class="link-btn" type="button">Abrir bem ›</button>
+        </div>
+        <label class="field">
+          <span>Observação (OBS)</span>
+          <input id="m-obs" type="text" placeholder="Ex.: almoço firma, compra moto..." />
+        </label>
+        <div class="modal-actions">
+          <button id="m-delete" class="btn-danger hidden" type="button">Excluir</button>
+          <button type="submit" class="btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Cadastro / Edição de Patrimônio -->
+  <div id="asset-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="asset-modal-title">Novo bem ou ativo</h2>
+        <button id="asset-modal-close" class="icon-btn" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <form id="asset-modal-form" class="stack-sm">
+        <input id="a-id" type="hidden" />
+        <input id="a-source-tx-id" type="hidden" />
+        <div id="a-source-badge" class="source-pill hidden"></div>
+
+        <label class="field">
+          <span>Nome do bem / ativo</span>
+          <input id="a-name" type="text" required placeholder="Ex.: Honda CG 160, Gol, Apartamento, Tesouro Selic..." />
+        </label>
+        <div class="grid-2">
+          <label class="field">
+            <span>O que é o bem</span>
+            <select id="a-type">
+              <option value="MOTO">Moto</option>
+              <option value="CARRO">Carro</option>
+              <option value="CASA">Casa</option>
+              <option value="APARTAMENTO">Apartamento</option>
+              <option value="EQUIPAMENTO">Equipamento / Setup</option>
+              <option value="INVESTIMENTO">Investimento (saldo real)</option>
+              <option value="OUTRO">Outro bem</option>
+              <option value="DIVIDA">Dívida / Financiamento</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Data da compra / base</span>
+            <input id="a-date" type="date" required />
+          </label>
+        </div>
+
+        <div id="a-inv-mode-wrap" class="field hidden">
+          <span>Como calcular o saldo com lançamentos vinculados</span>
+          <select id="a-inv-mode">
+            <option value="snapshot">Foto do saldo real + lançamentos posteriores</option>
+            <option value="ledger">Saldo inicial + todos os lançamentos da data-base</option>
+          </select>
+          <p id="a-inv-mode-hint" class="muted small" style="margin:2px 0 0"></p>
+        </div>
+
+        <div class="grid-2" id="a-values-grid">
+          <label class="field">
+            <span id="a-paid-label">Valor pago (R$)</span>
+            <input id="a-value" type="number" step="0.01" min="0" required placeholder="0.00" />
+          </label>
+          <label class="field" id="a-mkt-wrap">
+            <span id="a-mkt-label">Quanto vale hoje (R$)</span>
+            <input id="a-market-value" type="number" step="0.01" min="0" placeholder="Opcional (FIPE)" />
+          </label>
+        </div>
+
+        <label class="field hidden" id="a-val-date-wrap">
+          <span>Data dessa avaliação / FIPE</span>
+          <input id="a-val-date" type="date" />
+        </label>
+
+        <div class="grid-2" id="a-rate-wrap">
+          <label class="field">
+            <span>Variação no tempo</span>
+            <select id="a-rate-mode">
+              <option value="dep">Desvaloriza (% a.a.)</option>
+              <option value="app">Valoriza / rende (% a.a.)</option>
+              <option value="fix">Estável (0%)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Taxa (% ao ano)</span>
+            <input id="a-rate-val" type="number" step="0.01" min="0" max="95" value="6" />
+          </label>
+        </div>
+        <p id="a-rate-hint" class="muted small" style="margin:0"></p>
+        <div id="a-preview" class="preview-pill hidden"></div>
+
+        <label class="field">
+          <span>Observação</span>
+          <input id="a-notes" type="text" placeholder="Ex.: FIPE dez/26, quitada, aposentadoria IPCA+ 2040..." />
+        </label>
+
+        <div id="a-linked-section" class="linked-section hidden">
+          <div class="linked-head">
+            <span id="a-linked-title" class="subhead">Movimentações vinculadas (0)</span>
+            <div class="inv-quick-actions">
+              <button id="a-btn-new-aporte" class="btn-mini in" type="button">+ Aporte</button>
+              <button id="a-btn-new-resgate" class="btn-mini out" type="button">− Resgate</button>
+            </div>
+          </div>
+          <div id="a-linked-summary" class="preview-pill inv hidden"></div>
+          <div id="a-linked-list" class="linked-tx-list"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="a-delete" class="btn-danger hidden" type="button">Excluir</button>
+          <button type="submit" class="btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="./config.js"></script>
+  <script src="./app.js?v=7.0"></script>
+</body>
+</html>

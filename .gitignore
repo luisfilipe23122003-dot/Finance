@@ -1,0 +1,16 @@
+# Ambiente e segredos
+.env
+.env.*
+web/config.js
+
+# Python / venv
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Dados pessoais e arquivos temporários
+extratos/
+*.pdf
+*.xlsx
+*.zip
